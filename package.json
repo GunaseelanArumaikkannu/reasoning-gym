@@ -1,0 +1,25 @@
+{
+  "name": "reasoning-gym",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reasoning gym: aptitude, problem solving and pattern recognition practice for web and Android.",
+  "scripts": {
+    "serve": "python3 -m http.server 8080 --directory web",
+    "sync": "cap sync android",
+    "icons": "capacitor-assets generate --android --iconBackgroundColor '#0b1f4b' --iconBackgroundColorDark '#0b1f4b' --splashBackgroundColor '#0b1f4b' --splashBackgroundColorDark '#070f26' --logoSplashScale 0.18",
+    "apk": "cap sync android && cd android && ./gradlew assembleDebug",
+    "bundle": "cap sync android && cd android && ./gradlew bundleRelease"
+  },
+  "dependencies": {
+    "@capacitor/android": "^9.2.0",
+    "@capacitor/app": "^9.0.2",
+    "@capacitor/core": "^9.2.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^9.2.0"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}
