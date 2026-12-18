@@ -2,12 +2,14 @@
 
 Practice for aptitude, problem solving and pattern recognition: endless generated questions, adaptive levels, a daily mix, 90-second sprints and timed tests.
 
+**Try it: [gunaseelanarumaikkannu.github.io/reasoning-gym](https://gunaseelanarumaikkannu.github.io/reasoning-gym/)**. On an Android phone, open it in Chrome and choose Add to Home screen to install it.
+
 One codebase, three places it runs:
 
 | Where | What you get |
 |---|---|
 | claude.ai artifact | Progress synced to your claude.ai account, plus the leaderboard |
-| Standalone website | Installable web app that works offline; progress saved in the browser |
+| [Standalone website](https://gunaseelanarumaikkannu.github.io/reasoning-gym/) | Installable web app that works offline; progress saved in the browser |
 | Android app | Same app, offline; progress saved on the device |
 
 The leaderboard uses claude.ai's shared storage, so it only appears inside claude.ai. Elsewhere the Leaderboard tab is hidden.
@@ -28,7 +30,7 @@ Edit the app in `web/` only. `android/app/src/main/assets/public` is a copy that
 Two GitHub Actions workflows run on every push to `main`:
 
 - **Android APK** builds a debug APK. Open the run under the Actions tab and download `reasoning-gym-debug-apk`.
-- **Website** publishes `web/` to GitHub Pages, at https://gunaseelanarumaikkannu.github.io/reasoning-gym/. Turn Pages on once first: Settings, Pages, Source: GitHub Actions. On a private repository, Pages needs a paid GitHub plan; otherwise make the repository public or use another host.
+- **Website** publishes `web/` to GitHub Pages, at https://gunaseelanarumaikkannu.github.io/reasoning-gym/. It runs when something in `web/` changes; Pages is set to deploy from GitHub Actions (Settings, Pages).
 
 ## Website
 
