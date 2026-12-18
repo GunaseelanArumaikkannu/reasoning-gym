@@ -7,7 +7,7 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Reasoning gym</title>
-<meta name="claude:search" content="A practice app for aptitude, problem solving and pattern recognition, with endless freshly generated questions at three adaptive difficulty levels. Topics include data interpretation with bar charts, tables and pie charts, probability, permutations, seating arrangements, directions, mirror images and number grids. Pick a track and topic, answer multiple-choice questions, get hints and worked explanations, take timed tests on an eight-stage ladder (10 questions in 20 minutes up to 50 in 25) or a custom test with optional negative marking (a test in progress survives a reload), play a daily ten-question mix and a 90-second sprint, and compare weekly XP, sprint bests and daily scores on a shared leaderboard. Deep blue workspace with white question cards, shape-grid and rotating-figure puzzles, and a progress panel with XP, streaks, topic accuracy and mistake review. Like a brain-training or placement-test prep app.">
+<meta name="claude:search" content="A practice app for aptitude, problem solving, pattern recognition and reading trading charts, with endless generated multiple-choice questions at three adaptive levels. Topics range from data interpretation, probability and seating puzzles to shape grids, chart patterns, candlesticks and risk-reward sums, with hints and worked answers. Includes a daily mix, a 90-second sprint, timed tests with a stage ladder, and a leaderboard. Deep blue workspace with white question cards, line and candlestick charts, and a progress panel with XP and streaks.">
 <link rel="stylesheet" href="fonts/fonts.css">
 <style>
 :root{color-scheme:light dark;--bg:#0b1f4b;--band:#0b1f4b;--panel:#fff;--ink:#0d1530;--mute:#566079;--line:#e1e4ee;--soft:#f2f4f9;--acc:#e0115f;--ok:#0a8763;--no:#d10f57;--c2:#2f5bea;--c3:#0a8763;--c4:#e08f00;--c5:#7d879f;
@@ -37,14 +37,14 @@ h1{font-size:clamp(34px,5vw,50px);font-weight:800;letter-spacing:-.01em}
 main{color:var(--on);padding-bottom:48px}
 .grid{display:grid;gap:20px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:980px){.grid{grid-template-columns:minmax(0,1fr) 350px;align-items:start}}
-.tracks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.tracks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .tr{display:flex;gap:12px;align-items:center;text-align:left;border:1.5px solid rgba(255,255,255,.22);background:none;color:var(--on);border-radius:14px;padding:12px 14px;min-height:64px}
 .tr svg{flex:none;width:30px;height:30px}
 .tr b{display:block;font-family:"Red Hat Display";font-size:17px;line-height:1.15}
 .tr small{display:block;color:var(--onm);font-size:13px;line-height:1.3;margin-top:2px}
 .tr[aria-pressed=true]{background:#fff;color:#0b1f4b;border-color:#fff}
 .tr[aria-pressed=true] small{color:#566079}
-@media(max-width:640px){.tr small{display:none}.tr{flex-direction:column;align-items:flex-start;gap:6px}}
+@media(max-width:640px){.tr small{display:none}.tr{gap:10px;padding:10px 12px;min-height:56px}}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 18px}
 .chip{border:0;background:rgba(255,255,255,.1);color:var(--on);border-radius:999px;padding:8px 14px;min-height:40px;font-size:15px}
 .chip[aria-pressed=true]{background:var(--acc);color:#fff;font-weight:700}
@@ -66,6 +66,7 @@ main{color:var(--on);padding-bottom:48px}
 .seq span.q{background:none;border:2.5px dashed var(--acc);color:var(--acc)}
 .seq span.sep{min-width:0;padding:0 2px;background:none;color:var(--mute)}
 .fig{color:var(--ink)}
+.cap{margin:0;color:var(--mute);font-size:14px}
 .fig svg{display:block;width:100%;height:auto;margin:0 auto}
 .fig.m svg{max-width:330px}
 .fig.r svg{max-width:600px}
@@ -246,7 +247,7 @@ select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-of
   <div class="wrap top">
     <div>
       <h1>Reasoning gym</h1>
-      <p>Train aptitude, problem solving and pattern recognition. Every question is generated fresh, and each topic gets harder as you improve.</p>
+      <p>Train aptitude, problem solving and pattern recognition, and learn to read trading charts. Every question is generated fresh, and each topic gets harder as you improve.</p>
     </div>
     <div class="modes" role="group" aria-label="Mode">
       <button id="m-practice" data-mode="practice" aria-pressed="true">Practice</button>
@@ -279,11 +280,13 @@ const plain = h => String(h).replace(/<sup>(.*?)<\/sup>/g, '^$1').replace(/<[^>]
 const TOP = {};
 TRACKS.forEach(t => t.topics.forEach(([id, name]) => { TOP[id] = { id, name, tr: t.id }; }));
 const TRK = Object.fromEntries(TRACKS.map(t => [t.id, t]));
+const CORE = TRACKS.filter(t => t.id !== 'trd'); // the reasoning tracks used by the ladder and "All three"
 const dk = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const today = () => dk(new Date());
 const mmss = ms => { const s = Math.floor(ms / 1000); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const num = v => Number.isFinite(+v) ? +v : 0;
 const GLYPH = {
+  trd: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M7 4v22M15 7v18M23 3v20"/><rect x="4" y="9" width="6" height="11" rx="1" fill="currentColor"/><rect x="12" y="11" width="6" height="8" rx="1"/><rect x="20" y="6" width="6" height="11" rx="1" fill="currentColor"/></svg>',
   apt: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="9" cy="9" r="4"/><circle cx="21" cy="21" r="4"/><path d="M23 6 7 24"/></svg>',
   ps: '<svg viewBox="0 0 30 30" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="15" r="3"/><circle cx="24" cy="7" r="3"/><circle cx="24" cy="23" r="3"/><path d="M9 15h5l7-7M14 15l7 7"/></svg>',
   pat: '<svg viewBox="0 0 30 30" fill="currentColor"><circle cx="6" cy="6" r="3"/><circle cx="15" cy="6" r="3"/><circle cx="24" cy="6" r="3"/><circle cx="6" cy="15" r="3"/><circle cx="15" cy="15" r="3"/><circle cx="24" cy="15" r="3" fill-opacity=".35"/><circle cx="6" cy="24" r="3"/><circle cx="15" cy="24" r="3" fill-opacity=".35"/><circle cx="24" cy="24" r="3" fill-opacity=".35"/></svg>',
@@ -538,13 +541,13 @@ function tst() {
   if (!t.best || typeof t.best !== 'object') t.best = {};
   if (!Array.isArray(t.hist)) t.hist = [];
   const c = t.cfg && typeof t.cfg === 'object' ? t.cfg : (t.cfg = {});
-  if (!NS.includes(c.n)) c.n = 10; if (!MS.includes(c.min)) c.min = 10; if (!['all', 'apt', 'ps', 'pat'].includes(c.tr)) c.tr = 'all'; if (![0, 1, 2, 3].includes(c.lv)) c.lv = 0; c.neg = c.neg === true;
+  if (!NS.includes(c.n)) c.n = 10; if (!MS.includes(c.min)) c.min = 10; if (!['all', 'apt', 'ps', 'pat', 'trd'].includes(c.tr)) c.tr = 'all'; if (![0, 1, 2, 3].includes(c.lv)) c.lv = 0; c.neg = c.neg === true;
   return t;
 }
 const tBestPct = st => { const b = st > 0 && tst().best[st]; return b ? Math.round(num(b.c) / Math.max(1, num(b.n)) * 100) : 0; };
 const pqText = c => `That’s ${mmss(c.min * 60000 / c.n)} per question.`;
 function buildTest(n, lv, tr) {
-  const tops = (tr === 'all' ? TRACKS : [TRK[tr]]).flatMap(t => t.topics.map(x => x[0])), spec = [];
+  const tops = (tr === 'all' ? CORE : [TRK[tr]]).flatMap(t => t.topics.map(x => x[0])), spec = [];
   let bag = [];
   for (let i = 0; i < n; i++) {
     if (!bag.length) { bag = tops.slice(); for (let j = bag.length - 1; j > 0; j--) { const k = Math.floor(Math.random() * (j + 1)); [bag[j], bag[k]] = [bag[k], bag[j]]; } }
@@ -630,7 +633,7 @@ function renderTestHome(c) {
     <section class="cust"><h3>Custom test</h3>
       <div class="cg"><label for="c-n">Questions<select id="c-n">${opt(NS, cf.n, x => x)}</select></label>
       <label for="c-min">Time limit<select id="c-min">${opt(MS, cf.min, x => x + ' minutes')}</select></label>
-      <label for="c-tr">Track<select id="c-tr">${opt(['all', 'apt', 'ps', 'pat'], cf.tr, x => x === 'all' ? 'All three' : TRK[x].name)}</select></label>
+      <label for="c-tr">Track<select id="c-tr">${opt(['all', 'apt', 'ps', 'pat', 'trd'], cf.tr, x => x === 'all' ? 'All three reasoning tracks' : TRK[x].name)}</select></label>
       <label for="c-lv">Difficulty<select id="c-lv">${opt([0, 1, 2, 3], cf.lv, x => x ? LVN[x] : 'Your levels')}</select></label></div>
       <label class="ck" for="c-neg"><input type="checkbox" id="c-neg"${cf.neg ? ' checked' : ''}>Negative marking: lose ¼ mark for each wrong answer</label>
       <p class="pq" id="c-pq">${pqText(cf)}</p>

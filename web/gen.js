@@ -902,10 +902,240 @@
       explain: `The third number is made from the first two: ${rows.slice(0, 2).map(([a, b]) => `${d(a, b)} = ${f(a, b)}`).join(' and ')}. So ${d(a3, b3)} = ${ans}.` };
   };
 
+  /* ---------------- Trading ---------------- */
+  // Chart questions are for learning to read charts: patterns describe what traders usually expect, not what will happen.
+  const gauss = () => { let u = 0; while (!u) u = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * rnd()); };
+  const flipA = a => a.map(([t, v, g]) => [t, 1 - v, g]);
+  // Chart pattern templates: anchor points [time 0-1, level 0-1, group]. Anchors in one group sit at about the same level.
+  const HS = [[0, .15], [.14, .62, 's'], [.26, .45, 'n'], [.42, .9], [.57, .45, 'n'], [.71, .62, 's'], [.83, .45, 'n'], [1, .12]];
+  const DT = [[0, .12], [.25, .85, 'p'], [.45, .5], [.66, .85, 'p'], [.82, .5], [1, .18]];
+  const TT = [[0, .12], [.18, .82, 'p'], [.32, .55, 'n'], [.48, .82, 'p'], [.62, .55, 'n'], [.77, .82, 'p'], [.88, .55, 'n'], [1, .2]];
+  const AT = [[0, .1], [.15, .78, 'r'], [.27, .42], [.41, .78, 'r'], [.52, .55], [.64, .78, 'r'], [.73, .66], [.82, .78, 'r'], [1, 1]];
+  const BF = [[0, .05], [.3, .8], [.38, .68], [.45, .76], [.53, .62], [.6, .7], [.68, .57], [.75, .64], [1, 1]];
+  const RW = [[0, .05], [.12, .45], [.22, .3], [.36, .62], [.46, .48], [.58, .74], [.67, .62], [.77, .82], [.85, .74], [1, .3]];
+  const art = s => /^[aeiou8]/i.test(String(s)) ? 'an' : 'a';
+  const CP = [
+    { k: 'hs', name: 'Head and shoulders', lv: 1, sig: 'Bearish reversal', a: HS, near: ['tt', 'dt'], ex: 'Three peaks with the middle one highest, and the troughs between them forming a neckline. After a rise it usually marks a top, and a break below the neckline is read as bearish.' },
+    { k: 'ihs', name: 'Inverse head and shoulders', lv: 1, sig: 'Bullish reversal', a: flipA(HS), near: ['tb', 'db'], ex: 'Three troughs with the middle one lowest, and the peaks between them forming a neckline. After a fall it usually marks a bottom, and a break above the neckline is read as bullish.' },
+    { k: 'dt', name: 'Double top', lv: 1, sig: 'Bearish reversal', a: DT, near: ['tt', 'hs'], ex: 'Two peaks at about the same level with a trough between them, after a rise. A break below that trough is read as a bearish reversal.' },
+    { k: 'db', name: 'Double bottom', lv: 1, sig: 'Bullish reversal', a: flipA(DT), near: ['tb', 'ihs'], ex: 'Two lows at about the same level with a peak between them, after a fall. A break above that peak is read as a bullish reversal.' },
+    { k: 'tt', name: 'Triple top', lv: 2, sig: 'Bearish reversal', a: TT, near: ['dt', 'hs'], ex: 'Three peaks at about the same level, after a rise: buyers fail three times at the same price. A break below the troughs is read as bearish.' },
+    { k: 'tb', name: 'Triple bottom', lv: 2, sig: 'Bullish reversal', a: flipA(TT), near: ['db', 'ihs'], ex: 'Three lows at about the same level, after a fall: sellers fail three times at the same price. A break above the peaks is read as bullish.' },
+    { k: 'at', name: 'Ascending triangle', lv: 1, sig: 'Bullish continuation', a: AT, near: ['rw', 'st'], ex: 'A flat ceiling with rising lows: buyers keep stepping in at higher prices. It usually breaks upward and continues the rise.' },
+    { k: 'dsc', name: 'Descending triangle', lv: 1, sig: 'Bearish continuation', a: flipA(AT), near: ['fw', 'st'], ex: 'A flat floor with falling highs: sellers keep pressing at lower prices. It usually breaks downward and continues the fall.' },
+    { k: 'st', name: 'Symmetrical triangle', lv: 2, sig: null, a: [[0, .1], [.15, .85], [.27, .3], [.4, .75], [.52, .42], [.63, .66], [.73, .5], [.82, .6], [1, .95]], near: ['at', 'dsc'], ex: 'Falling highs and rising lows that squeeze together. It can break either way, though most often in the direction of the trend before it.' },
+    { k: 'bf', name: 'Bull flag', lv: 1, sig: 'Bullish continuation', a: BF, near: ['fw', 'at'], ex: 'A sharp rise (the pole), then a small channel drifting down (the flag). It usually breaks upward and continues the rise.' },
+    { k: 'brf', name: 'Bear flag', lv: 1, sig: 'Bearish continuation', a: flipA(BF), near: ['rw', 'dsc'], ex: 'A sharp fall (the pole), then a small channel drifting up (the flag). It usually breaks downward and continues the fall.' },
+    { k: 'rw', name: 'Rising wedge', lv: 2, sig: 'Bearish reversal', a: RW, near: ['at', 'brf'], ex: 'Highs and lows both rising but squeezing together, so the rise is losing strength. It usually breaks downward.' },
+    { k: 'fw', name: 'Falling wedge', lv: 2, sig: 'Bullish reversal', a: flipA(RW), near: ['dsc', 'bf'], ex: 'Highs and lows both falling but squeezing together, so the fall is losing strength. It usually breaks upward.' },
+    { k: 'ch', name: 'Cup and handle', lv: 2, sig: 'Bullish continuation', smooth: true, a: [[0, .2], [.12, .78, 'r'], [.22, .52], [.32, .36], [.4, .32], [.48, .36], [.58, .52], [.68, .78, 'r'], [.74, .7], [.8, .65], [.86, .7], [.91, .78], [1, 1]], near: ['rb', 'db'], ex: 'A rounded dip back to an earlier high (the cup), then a small pullback (the handle). A break above the rim is read as bullish.' },
+    { k: 'rb', name: 'Rounding bottom', lv: 2, sig: 'Bullish reversal', smooth: true, a: [[0, .95], [.14, .62], [.27, .38], [.39, .25], [.5, .22], [.61, .25], [.73, .38], [.86, .62], [1, .88]], near: ['ch', 'db'], ex: 'A slow, rounded turn from falling to rising, with no sharp low: control passes gradually from sellers to buyers. It is read as a bullish reversal.' }
+  ];
+  const CPK = Object.fromEntries(CP.map(p => [p.k, p]));
+  const CPS = ['Bullish reversal', 'Bearish reversal', 'Bullish continuation', 'Bearish continuation'];
+  const cr = (p0, p1, p2, p3, f) => .5 * (2 * p1 + (p2 - p0) * f + (2 * p0 - 5 * p1 + 4 * p2 - p3) * f * f + (3 * p1 - p0 - 3 * p2 + p3) * f * f * f);
+  // Turn anchors into a noisy price path of n points.
+  function pricePath(an, n, noise, jit, smooth) {
+    const g = {}, last = an[an.length - 1][0];
+    const A = an.map(([t, v, k], i) => {
+      const dt = i && i < an.length - 1 ? (rnd() - .5) * .03 : 0;
+      const dv = k ? (k in g ? g[k] : (g[k] = (rnd() - .5) * jit)) + (rnd() - .5) * jit * .3 : (rnd() - .5) * jit * 2;
+      return [(t + dt) / last, v + dv];
+    });
+    const out = []; let nz = 0, j = 0;
+    for (let i = 0; i < n; i++) {
+      const t = i / (n - 1);
+      while (j < A.length - 2 && t > A[j + 1][0]) j++;
+      const [t1, p1] = A[j], [t2, p2] = A[j + 1], f = Math.min(1, Math.max(0, (t - t1) / (t2 - t1)));
+      const v = smooth ? cr((A[j - 1] || A[j])[1], p1, p2, (A[j + 2] || A[j + 1])[1], f) : p1 + (p2 - p1) * f;
+      nz = nz * .55 + gauss() * noise;
+      out.push(v + nz);
+    }
+    return out;
+  }
+  function lineSvg(vals, levels = []) {
+    const W = 600, H = 300, L = 12, R = 12, T = levels.length ? 36 : 18, B = 18;
+    const all = vals.concat(levels.map(x => x.p)), lo = Math.min(...all), hi = Math.max(...all), pad = (hi - lo) * .06 || 1;
+    const X = i => L + (W - L - R) * i / (vals.length - 1), Y = v => T + (H - T - B) * (hi + pad - v) / (hi - lo + 2 * pad);
+    let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Line chart of a share price${levels.length ? ', with dashed lines at ' + levels.map(x => x.t).join(' and ') : ''}">`;
+    for (let k = 0; k <= 4; k++) { const y = (T + (H - T - B) * k / 4).toFixed(1); o += `<line x1="${L}" x2="${W - R}" y1="${y}" y2="${y}" stroke="var(--line)" stroke-width="1.5"/>`; }
+    o += `<path d="${vals.map((v, i) => (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(v).toFixed(1)).join('')}" fill="none" stroke="var(--c2)" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+    for (const lv of levels) {
+      const y = Y(lv.p);
+      o += `<line x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}" stroke="var(--acc)" stroke-width="2.5" stroke-dasharray="9 6"/><text x="${L + 6}" y="${(y - 9).toFixed(1)}" font-size="22" font-weight="700" fill="var(--ink)" stroke="var(--panel)" stroke-width="6" stroke-linejoin="round" paint-order="stroke">${lv.t}</text>`;
+    }
+    return o + '</svg>';
+  }
+  const signed = x => (x > 0 ? '+' : x < 0 ? '−' : '') + fmt(Math.abs(x));
+  // Measured-move targets: [pattern, level of key 1, level of key 2, question, answer, wrong answers, explanation]
+  function target() {
+    const k = pick(['hs', 'ihs', 'dt', 'db', 'at', 'dsc', 'bf', 'ch']), P = CPK[k];
+    const N = ri(24, 180) * 5, d = ri(2, 9) * 10, vals = pricePath(P.a, ri(54, 66), .008, 0, P.smooth);
+    const lv = { hs: [.45, .9], ihs: [.55, .1], dt: [.5, .85], db: [.5, .15], at: [.78, .42], dsc: [.22, .58], ch: [.78, .32], bf: [.05, .8] }[k];
+    const k2 = k === 'bf' || ['hs', 'dt', 'dsc'].includes(k) ? N + d : N - d; // price at the second key level
+    const map = v => N + (v - lv[0]) / (lv[1] - lv[0]) * (k2 - N), px = vals.map(map);
+    const hint = 'Measure the height of the pattern, then project it from the breakout level in the direction of the breakout.';
+    const caveat = ' Measured moves are rules of thumb, not promises.';
+    if (k === 'bf') {
+      const A = N, Bp = N + d, C = Math.round(map(.66) / 5) * 5, ans = C + d;
+      return { text: `A bull flag has formed. The pole rose from ${fmt(A)} to ${fmt(Bp)}, and price has just broken out of the flag at ${fmt(C)}. What target does the measured move give?`,
+        svg: lineSvg(px, [{ p: Bp, t: `Pole top ${fmt(Bp)}` }, { p: A, t: `Pole start ${fmt(A)}` }]), ...mc(ans, [Bp + d, C + d / 2, Bp, C + 2 * d]), hint,
+        explain: `The pole is ${fmt(d)} tall (${fmt(Bp)} − ${fmt(A)}). Add it to the breakout price: ${fmt(C)} + ${fmt(d)} = ${fmt(ans)}.${caveat}` };
+    }
+    const T = {
+      hs: [`A head and shoulders has formed. The head peaked at ${fmt(N + d)} and the neckline is at ${fmt(N)}. If price breaks below the neckline, what target does the measured move give?`, -1, 'Head', 'Neckline'],
+      ihs: [`An inverse head and shoulders has formed. The head bottomed at ${fmt(N - d)} and the neckline is at ${fmt(N)}. If price breaks above the neckline, what target does the measured move give?`, 1, 'Neckline', 'Head'],
+      dt: [`A double top has formed, with both peaks near ${fmt(N + d)} and the trough between them at ${fmt(N)}. If price breaks below that trough, what target does the measured move give?`, -1, 'Peaks', 'Trough'],
+      db: [`A double bottom has formed, with both lows near ${fmt(N - d)} and the peak between them at ${fmt(N)}. If price breaks above that peak, what target does the measured move give?`, 1, 'Peak', 'Lows'],
+      at: [`An ascending triangle has resistance at ${fmt(N)}, and its first low inside the triangle was ${fmt(N - d)}. If price breaks above resistance, what target does the measured move give?`, 1, 'Resistance', 'First low'],
+      dsc: [`A descending triangle has support at ${fmt(N)}, and its first high inside the triangle was ${fmt(N + d)}. If price breaks below support, what target does the measured move give?`, -1, 'First high', 'Support'],
+      ch: [`A cup and handle has its rim at ${fmt(N)} and the bottom of the cup at ${fmt(N - d)}. If price breaks above the rim, what target does the measured move give?`, 1, 'Rim', 'Cup bottom']
+    }[k];
+    // hiName labels the upper key level and loName the lower one.
+    const [text, dir, hiName, loName] = T, ans = N + dir * d, other = N - dir * d, top = Math.max(N, other), bot = Math.min(N, other);
+    const levels = [{ p: top, t: `${hiName} ${fmt(top)}` }, { p: bot, t: `${loName} ${fmt(bot)}` }];
+    return { text, svg: lineSvg(px, levels), ...mc(ans, [other, N + dir * d / 2, N + dir * 2 * d]), hint,
+      explain: `The pattern is ${fmt(d)} tall (${hiName.toLowerCase()} ${fmt(top)} − ${loName.toLowerCase()} ${fmt(bot)}). Project it ${dir > 0 ? 'up' : 'down'} from the breakout level: ${fmt(N)} ${dir > 0 ? '+' : '−'} ${fmt(d)} = ${fmt(ans)}.${caveat}` };
+  }
+  const chartp = l => {
+    const r = rnd(), type = l === 1 ? 'name' : l === 2 ? (r < .55 ? 'name' : r < .8 ? 'signal' : 'target') : (r < .4 ? 'name' : r < .7 ? 'signal' : 'target');
+    if (type === 'target') return target();
+    const pool = CP.filter(p => p.lv <= l && (type !== 'signal' || p.sig)), p = pick(pool), cut = type === 'signal' || l === 3;
+    const noise = [0, .012, .022, .032][l], jit = [0, .03, .05, .06][l];
+    const svg = lineSvg(pricePath(cut ? p.a.slice(0, -1) : p.a, ri(40, 52) + l * 6, noise, jit, p.smooth));
+    if (type === 'signal') return { text: 'This pattern has just formed. What does it usually signal?', svg, ...mc(p.sig, CPS.filter(x => x !== p.sig), x => x),
+      hint: 'Name the pattern first, then check the trend that came before it.', explain: `This is ${art(p.name)} ${p.name.toLowerCase()}. ${p.ex} Patterns fail often, so traders wait for the breakout and set a stop-loss.` };
+    const names = CP.filter(q => q.lv <= (l === 1 ? 1 : 2));
+    const wr = shuf(p.near.filter(k => names.includes(CPK[k]))).concat(shuf(names.filter(q => q !== p && !p.near.includes(q.k))).map(q => q.k)).map(k => CPK[k].name);
+    return { text: cut ? 'Which chart pattern is forming here?' : 'Which chart pattern is this?', svg, ...mc(p.name, wr, x => x),
+      hint: 'Count the peaks and troughs, compare their heights, and check whether the lines through them are flat, rising or squeezing together.', explain: p.ex };
+  };
+
+  // Candlesticks. Each shape returns candles as [open, close, upper wick, lower wick], relative to the previous close.
+  const flipC = cs => cs.map(([o, c, u, w]) => [-o, -c, w, u]);
+  const SH = {
+    doji: () => { const o = gauss() * .1; return [[o, o + (rnd() - .5) * .06, 1 + rnd() * .8, 1 + rnd() * .8]]; },
+    spin: () => { const o = gauss() * .1, b = .42 + rnd() * .15; return [[o, o + (rnd() < .5 ? b : -b), .9 + rnd() * .5, .9 + rnd() * .5]]; },
+    low: () => { const o = -.1 + gauss() * .08, b = .45 + rnd() * .2; return [[o, o + (rnd() < .6 ? b : -b), rnd() * .06, b * (2.4 + rnd() * .8)]]; },
+    up: () => { const o = .1 + gauss() * .08, b = .45 + rnd() * .2; return [[o, o + (rnd() < .6 ? -b : b), b * (2.4 + rnd() * .8), rnd() * .06]]; },
+    maru: () => { const o = gauss() * .1; return [[o, o + 2.4 + rnd() * .6, rnd() * .03, rnd() * .03]]; },
+    engulf: () => { const o1 = .1, c1 = o1 - (.5 + rnd() * .2), o2 = c1 - .15 - rnd() * .1; return [[o1, c1, .15, .15], [o2, o1 + .3 + rnd() * .4, .1 + rnd() * .15, .1]]; },
+    harami: () => { const o1 = .1, c1 = o1 - (1.8 + rnd() * .4), o2 = c1 + .35; return [[o1, c1, .12, .12], [o2, o2 + .5 + rnd() * .2, .1, .1]]; },
+    pierce: () => { const o1 = .1, b = 1.6 + rnd() * .3, c1 = o1 - b, o2 = c1 - .3 - rnd() * .15; return [[o1, c1, .1, .1], [o2, c1 + b * (.62 + rnd() * .14), .1, .1]]; },
+    star: () => { const o1 = .1, b = 1.8 + rnd() * .3, c1 = o1 - b, o2 = c1 - .35, c2 = o2 + (rnd() - .5) * .25; return [[o1, c1, .1, .1], [o2, c2, .15, .15], [Math.max(o2, c2) + .1, c1 + b * (.68 + rnd() * .2), .1, .1]]; },
+    soldiers: () => { const out = []; let c = -.2, b0 = 0; for (let i = 0; i < 3; i++) { const b = 1.2 + rnd() * .4, o = i ? c - b0 * (.3 + rnd() * .2) : c; out.push([o, o + b, .1 + rnd() * .1, .1 + rnd() * .1]); c = o + b; b0 = b; } return out; }
+  };
+  const CDL = [
+    { k: 'doji', name: 'Doji', a: 'a doji', lv: 1, sh: SH.doji, ctx: 'any', sig: 'Indecision', near: ['spin'], ex: 'Open and close are almost equal, with wicks on both sides: buyers and sellers ended level. It signals indecision.' },
+    { k: 'spin', name: 'Spinning top', a: 'a spinning top', lv: 2, sh: SH.spin, ctx: 'any', sig: 'Indecision', near: ['doji'], ex: 'A small body with wicks of similar length on both sides. Neither side took control, so it signals indecision.' },
+    { k: 'ham', name: 'Hammer', a: 'a hammer', lv: 1, sh: SH.low, ctx: 'down', sig: 'Bullish reversal', near: ['hang', 'invh'], ex: 'A small body at the top of a long lower wick, after a fall. Sellers pushed price down, but buyers drove it back up: a possible bullish reversal.' },
+    { k: 'hang', name: 'Hanging man', a: 'a hanging man', lv: 2, sh: SH.low, ctx: 'up', sig: 'Bearish reversal', near: ['ham', 'star'], ex: 'The same shape as a hammer, a small body on a long lower wick, but after a rise. It warns that sellers are getting active: a possible bearish reversal.' },
+    { k: 'invh', name: 'Inverted hammer', a: 'an inverted hammer', lv: 2, sh: SH.up, ctx: 'down', sig: 'Bullish reversal', near: ['star', 'ham'], ex: 'A small body at the bottom of a long upper wick, after a fall. Buyers tried to push up: a possible bullish reversal if the next candle confirms it.' },
+    { k: 'star', name: 'Shooting star', a: 'a shooting star', lv: 1, sh: SH.up, ctx: 'up', sig: 'Bearish reversal', near: ['invh', 'hang'], ex: 'A small body at the bottom of a long upper wick, after a rise. Buyers pushed up, but sellers drove price back down: a possible bearish reversal.' },
+    { k: 'bmaru', name: 'Bullish marubozu', a: 'a bullish marubozu', lv: 1, sh: SH.maru, ctx: 'any', sig: null, near: ['beng'], ex: 'A long rising candle with almost no wicks: buyers were in control from the open to the close.' },
+    { k: 'smaru', name: 'Bearish marubozu', a: 'a bearish marubozu', lv: 1, sh: () => flipC(SH.maru()), ctx: 'any', sig: null, near: ['seng'], ex: 'A long falling candle with almost no wicks: sellers were in control from the open to the close.' },
+    { k: 'beng', name: 'Bullish engulfing', a: 'a bullish engulfing pattern', lv: 2, sh: SH.engulf, ctx: 'down', sig: 'Bullish reversal', near: ['bhar', 'pierce'], ex: 'After a fall, a small falling candle is followed by a rising candle whose body completely covers it. It is read as a bullish reversal.' },
+    { k: 'seng', name: 'Bearish engulfing', a: 'a bearish engulfing pattern', lv: 2, sh: () => flipC(SH.engulf()), ctx: 'up', sig: 'Bearish reversal', near: ['shar', 'cloud'], ex: 'After a rise, a small rising candle is followed by a falling candle whose body completely covers it. It is read as a bearish reversal.' },
+    { k: 'bhar', name: 'Bullish harami', a: 'a bullish harami', lv: 2, sh: SH.harami, ctx: 'down', sig: 'Bullish reversal', near: ['beng', 'pierce'], ex: 'After a fall, a long falling candle is followed by a small rising candle that sits inside its body. Selling is slowing: a possible bullish reversal.' },
+    { k: 'shar', name: 'Bearish harami', a: 'a bearish harami', lv: 2, sh: () => flipC(SH.harami()), ctx: 'up', sig: 'Bearish reversal', near: ['seng', 'cloud'], ex: 'After a rise, a long rising candle is followed by a small falling candle that sits inside its body. Buying is slowing: a possible bearish reversal.' },
+    { k: 'pierce', name: 'Piercing line', a: 'a piercing line', lv: 2, sh: SH.pierce, ctx: 'down', sig: 'Bullish reversal', near: ['beng', 'bhar'], ex: 'After a fall, a rising candle opens below the previous close and closes above the middle of the previous falling candle. It is read as a bullish reversal.' },
+    { k: 'cloud', name: 'Dark cloud cover', a: 'a dark cloud cover', lv: 2, sh: () => flipC(SH.pierce()), ctx: 'up', sig: 'Bearish reversal', near: ['seng', 'shar'], ex: 'After a rise, a falling candle opens above the previous close and closes below the middle of the previous rising candle. It is read as a bearish reversal.' },
+    { k: 'morn', name: 'Morning star', a: 'a morning star', lv: 3, sh: SH.star, ctx: 'down', sig: 'Bullish reversal', near: ['bhar', 'pierce'], ex: 'A long falling candle, then a small candle that gaps lower, then a long rising candle that closes well into the first. It is read as a bullish reversal at the end of a fall.' },
+    { k: 'even', name: 'Evening star', a: 'an evening star', lv: 3, sh: () => flipC(SH.star()), ctx: 'up', sig: 'Bearish reversal', near: ['shar', 'cloud'], ex: 'A long rising candle, then a small candle that gaps higher, then a long falling candle that closes well into the first. It is read as a bearish reversal at the end of a rise.' },
+    { k: 'tws', name: 'Three white soldiers', a: 'the three white soldiers pattern', lv: 3, sh: SH.soldiers, ctx: 'down', sig: 'Bullish reversal', near: ['bmaru', 'morn'], ex: 'Three long rising candles in a row, each opening inside the previous body and closing higher. It shows strong buying after a fall.' },
+    { k: 'tbc', name: 'Three black crows', a: 'the three black crows pattern', lv: 3, sh: () => flipC(SH.soldiers()), ctx: 'up', sig: 'Bearish reversal', near: ['smaru', 'even'], ex: 'Three long falling candles in a row, each opening inside the previous body and closing lower. It shows strong selling after a rise.' }
+  ];
+  const CDK = Object.fromEntries(CDL.map(c => [c.k, c]));
+  const SIGC = ['Bullish reversal', 'Bearish reversal', 'Indecision', 'Trend continuation'];
+  function candleSvg(cs, hl) {
+    const W = 600, H = 300, T = 18, B = 18, n = cs.length, slot = (W - 16) / n, bw = Math.max(8, slot * .58);
+    const lo = Math.min(...cs.map(c => c.l)), hi = Math.max(...cs.map(c => c.h)), pad = (hi - lo) * .05;
+    const Y = v => T + (H - T - B) * (hi + pad - v) / (hi - lo + 2 * pad), X = i => 8 + slot * (i + .5), f = v => v.toFixed(1);
+    let o = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Candlestick chart with the last ${hl === 1 ? 'candle' : hl + ' candles'} highlighted">`;
+    o += `<rect x="${f(8 + slot * (n - hl) + 2)}" y="4" width="${f(slot * hl - 4)}" height="${H - 8}" rx="10" fill="var(--soft)" stroke="var(--acc)" stroke-width="2" stroke-dasharray="7 5"/>`;
+    cs.forEach((c, i) => {
+      const up = c.c > c.o, col = up ? 'var(--c3)' : 'var(--ink)', x = X(i), yt = Y(Math.max(c.o, c.c)), yb = Y(Math.min(c.o, c.c));
+      o += `<line x1="${f(x)}" x2="${f(x)}" y1="${f(Y(c.h))}" y2="${f(Y(c.l))}" stroke="${col}" stroke-width="2.5"/><rect x="${f(x - bw / 2)}" y="${f(yt)}" width="${f(bw)}" height="${f(Math.max(2.5, yb - yt))}" fill="${up ? 'var(--panel)' : col}" stroke="${col}" stroke-width="2.5"/>`;
+    });
+    return o + '</svg>';
+  }
+  // Candles leading into a pattern. A rising or falling lead-in is redrawn until
+  // both the whole run and its last four candles clearly move that way.
+  function trend(n, dir) {
+    for (;;) {
+      const cs = []; let c = 0;
+      for (let i = 0; i < n; i++) {
+        const up = dir ? rnd() < (dir > 0 ? .8 : .2) : rnd() < .5, b = .35 + rnd() * .9, o = c + gauss() * .12, cl = o + (up ? b : -b);
+        cs.push({ o, c: cl, h: Math.max(o, cl) + rnd() * .45, l: Math.min(o, cl) - rnd() * .45 });
+        c = cl;
+      }
+      if (!dir || ((c - cs[0].o) * dir > n * .3 && (c - cs[n - 4].o) * dir > .8)) return cs;
+    }
+  }
+  const candle = l => {
+    const pool = CDL.filter(c => c.lv <= l), p = pick(pool);
+    const sigQ = l > 1 && p.sig && rnd() < (l === 2 ? .25 : .35);
+    const cs = trend(ri(7, 10), p.ctx === 'up' ? 1 : p.ctx === 'down' ? -1 : pick([1, -1, 0])), c0 = cs[cs.length - 1].c, pc = p.sh();
+    pc.forEach(([o, c, u, w]) => cs.push({ o: o + c0, c: c + c0, h: Math.max(o, c) + c0 + u, l: Math.min(o, c) + c0 - w }));
+    const svg = candleSvg(cs, pc.length), html = '<p class="cap">Hollow candles closed higher than they opened; filled candles closed lower.</p>';
+    if (sigQ) return { text: `What does the highlighted ${pc.length > 1 ? 'pattern' : 'candle'} usually signal?`, svg, html, ...mc(p.sig, SIGC.filter(x => x !== p.sig), x => x),
+      hint: 'Name the pattern first, then look at the trend leading into it.', explain: `This is ${p.a}. ${p.ex}` };
+    const wr = shuf(p.near.filter(k => CDK[k].lv <= l)).concat(shuf(pool.filter(c => c !== p && !p.near.includes(c.k))).map(c => c.k)).map(k => CDK[k].name);
+    return { text: pc.length > 1 ? 'What is the highlighted candlestick pattern?' : 'What is the highlighted candle called?', svg, html, ...mc(p.name, wr, x => x),
+      hint: pc.length > 1 ? 'Compare each highlighted body with the one before it, and check the trend leading in.' : 'Where does the body sit, which wick is long, and was price rising or falling before it?', explain: p.ex };
+  };
+
+  // Risk and reward: the arithmetic of a trade.
+  const risk = l => {
+    const T = l === 1 ? pick(['ratio', 'recover']) : l === 2 ? pick(['size', 'breakeven', 'target', 'ratio']) : pick(['expect', 'chain', 'size', 'target']);
+    if (T === 'ratio') {
+      const r = pick(l === 1 ? [5, 10, 20, 25] : [4, 6, 8, 12, 15]), k = pick(l === 1 ? [2, 3, 4] : [1.5, 2.5, 3, 3.5]), E = ri(20, 180) * 5, f = x => `1 : ${fmt(x)}`;
+      return { text: `You buy a share at ${fmt(E)} with a stop-loss at ${fmt(E - r)} and a target of ${fmt(E + r * k)}. What is the risk-to-reward ratio?`,
+        ...mc(f(k), [`${fmt(k)} : 1`, f(k + 1), f(k > 1.5 ? k - 1 : k + 2), f(k + .5)], x => x), hint: 'Risk is entry minus stop-loss; reward is target minus entry.',
+        explain: `Risk = ${fmt(E)} − ${fmt(E - r)} = ${fmt(r)}. Reward = ${fmt(E + r * k)} − ${fmt(E)} = ${fmt(r * k)}. That is ${fmt(k)} times the risk, so the ratio is 1 : ${fmt(k)}.` };
+    }
+    if (T === 'recover') {
+      const p = pick([10, 20, 25, 40, 50, 60, 75, 80]), need = p / (100 - p) * 100, f = x => fmt(x) + '%';
+      return { text: `A share falls ${p}%. What percentage gain does it need to get back to where it started?`, ...mc(need, [p, 100 - p, p * 1.5, need * 1.5], f),
+        hint: 'Start from 100. After the fall, the gain is measured on the smaller amount.', explain: `After ${art(p)} ${p}% fall, 100 becomes ${100 - p}. Getting back to 100 needs ${p} more, and ${p} ÷ ${100 - p} = ${fmt(need)}%.` };
+    }
+    if (T === 'size') {
+      const C = pick([50000, 100000, 200000, 500000]), rp = pick([.5, 1, 2]), A = C * rp / 100, r = pick([2, 4, 5, 8, 10, 20, 25].filter(x => A % x === 0)), q = A / r, E = ri(30, 300) * 5;
+      return { text: `You risk ${fmt(rp)}% of a ${fmt(C)} account on each trade. You buy at ${fmt(E)} with a stop-loss at ${fmt(E - r)}. How many shares should you buy?`,
+        ...mc(q, [Math.floor(C / E), q * 2, Math.round(q / 2), Math.floor(A / E)]), hint: 'First find how much money you can lose, then divide by the loss per share.',
+        explain: `${fmt(rp)}% of ${fmt(C)} is ${fmt(A)} you can afford to lose. Each share loses ${fmt(E)} − ${fmt(E - r)} = ${fmt(r)} if the stop is hit. ${fmt(A)} ÷ ${fmt(r)} = ${fmt(q)} shares.` };
+    }
+    if (T === 'breakeven') {
+      const k = pick([1, 1.5, 2, 3, 4]), ans = 100 / (1 + k), f = x => fmt(x) + '%';
+      return { text: `Your trades risk 1 to make ${fmt(k)} (a risk-to-reward of 1 : ${fmt(k)}). Ignoring costs, what win rate do you need just to break even?`,
+        ...mc(ans, [100 / k, 50, 100 * k / (1 + k), 100 / (2 + k)], f), hint: 'One win pays for several losses. How many trades does it take to come out even?',
+        explain: `Each win earns ${fmt(k)} and each loss costs 1, so one win covers ${fmt(k)} losses. You break even winning 1 trade in every ${fmt(1 + k)}: 1 ÷ ${fmt(1 + k)} = ${fmt(ans)}%.` };
+    }
+    if (T === 'target') {
+      const r = ri(2, 12) * (l === 3 ? 3 : 2), k = pick(l === 3 ? [1.5, 2.5, 3.5] : [2, 3, 4]), E = ri(30, 200) * 5, ans = E + r * k;
+      return { text: `You buy at ${fmt(E)} with a stop-loss at ${fmt(E - r)}. Where should the target be for a risk-to-reward of 1 : ${fmt(k)}?`,
+        ...mc(ans, [E + r, E - r * k, E + r * (k + 1), E - r + r * k]), hint: 'Find the risk per share, multiply it by the reward figure, and add it to the entry.',
+        explain: `Risk = ${fmt(E)} − ${fmt(E - r)} = ${fmt(r)}. Reward = ${fmt(k)} × ${fmt(r)} = ${fmt(r * k)}. Target = ${fmt(E)} + ${fmt(r * k)} = ${fmt(ans)}.` };
+    }
+    if (T === 'expect') {
+      const w = pick([30, 40, 50, 60]), W = ri(4, 12) * 500, Lo = ri(2, 8) * 500, ans = w / 100 * W - (100 - w) / 100 * Lo;
+      return { text: `A strategy wins ${w}% of its trades. The average win is ${fmt(W)} and the average loss is ${fmt(Lo)}. What is the expected profit per trade?`,
+        ...mc(ans, [w / 100 * W, W - Lo, (W - Lo) * w / 100, w / 100 * (W - Lo) - Lo / 10], signed, 50, true), hint: 'Weight the average win by the win rate and the average loss by the loss rate.',
+        explain: `${w}% × ${fmt(W)} = ${fmt(w / 100 * W)} from wins, and ${100 - w}% × ${fmt(Lo)} = ${fmt((100 - w) / 100 * Lo)} lost. ${fmt(w / 100 * W)} − ${fmt((100 - w) / 100 * Lo)} = ${signed(ans)} per trade${ans < 0 ? ', so the strategy loses money' : ''}.` };
+    }
+    const S = pick([[20, -20], [50, -50], [-30, 30], [10, 10], [-10, -10, -10], [25, -20], [-20, 25], [40, -25]]);
+    const net = (S.reduce((m, x) => m * (1 + x / 100), 1) - 1) * 100, sum = S.reduce((a, b) => a + b, 0), f = x => signed(x) + '%';
+    const desc = S.length === 3 ? `falls ${-S[0]}% on three days in a row` : `${S[0] > 0 ? 'rises' : 'falls'} ${Math.abs(S[0])}% one week and ${S[1] > 0 ? 'rises' : 'falls'} ${Math.abs(S[1])}% the next`;
+    return { text: `A share ${desc}. What is the overall change?`, ...mc(net, [sum, net / 2, sum - 1, net * 2, sum + 4], f, 1, true),
+      hint: 'Percentage moves multiply: each one applies to the new price, not the starting price.',
+      explain: `Start at 100. ${S.map(x => `${x > 0 ? '+' : '−'}${Math.abs(x)}%`).join(', then ')} gives ${fmt(S.reduce((m, x) => m * (1 + x / 100), 100))}, so the overall change is ${signed(net)}%.` };
+  };
+
   const TRACKS = [
     { id: 'apt', name: 'Aptitude', blurb: 'Data interpretation, percentages, ratios, probability and more', topics: [['di', 'Data interpretation', dinterp], ['percent', 'Percentages', percent], ['profit', 'Profit and loss', profit], ['ratio', 'Ratio and mixtures', ratio], ['work', 'Time and work', work], ['speed', 'Speed and distance', speed], ['interest', 'Interest', interest], ['average', 'Averages', average], ['numbers', 'Number theory', numbers], ['prob', 'Probability', prob], ['perm', 'Permutations and combinations', perm]] },
     { id: 'ps', name: 'Problem solving', blurb: 'Seating, directions, codes, rankings and logic', topics: [['seating', 'Seating arrangement', seating], ['direction', 'Direction sense', directions], ['coding', 'Coding and decoding', coding], ['ranking', 'Ordering and ranking', ranking], ['relations', 'Family relations', relations], ['syllogism', 'Syllogisms', syllogism], ['clock', 'Clocks and calendars', clock], ['puzzles', 'Word puzzles', puzzles]] },
     { id: 'pat', name: 'Pattern recognition', blurb: 'Series, grids, mirrors, rotations and odd ones out', topics: [['matrix', 'Shape grids', matrix], ['mirror', 'Mirror images', mirror], ['rotation', 'Rotating figures', rotation], ['numgrid', 'Number grids', numgrid], ['series', 'Number series', series], ['letters', 'Letter series', letters], ['oddone', 'Odd one out', oddone], ['analogy', 'Analogies', analogy]] },
+    { id: 'trd', name: 'Trading', blurb: 'Chart patterns, candlesticks, risk and reward', topics: [['chart', 'Chart patterns', chartp], ['candle', 'Candlesticks', candle], ['risk', 'Risk and reward', risk]] },
   ];
 
   function make(track, topic, level, seed) {

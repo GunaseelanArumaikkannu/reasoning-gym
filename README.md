@@ -2,6 +2,8 @@
 
 Practice for aptitude, problem solving and pattern recognition: endless generated questions, adaptive levels, a daily mix, 90-second sprints and timed tests.
 
+Four tracks: Aptitude, Problem solving, Pattern recognition, and Trading, which covers chart patterns (head and shoulders, double tops, triangles, flags and more), candlestick patterns, and risk-and-reward sums such as position size and break-even win rate. The Trading questions are for learning to read charts, not trading advice.
+
 **Try it: [gunaseelanarumaikkannu.github.io/reasoning-gym](https://gunaseelanarumaikkannu.github.io/reasoning-gym/)**. On an Android phone, open it in Chrome and choose Add to Home screen to install it.
 
 One codebase, three places it runs:

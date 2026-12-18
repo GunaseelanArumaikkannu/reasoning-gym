@@ -1,5 +1,5 @@
 // Offline support for the standalone website. Change VERSION whenever a file below changes.
-const VERSION = 'rg-1';
+const VERSION = 'rg-2';
 const FILES = ['./', 'index.html', 'gen.js', 'manifest.webmanifest', 'fonts/fonts.css',
   'fonts/red-hat-display-latin.woff2', 'fonts/red-hat-display-latin-ext.woff2', 'fonts/red-hat-text-latin.woff2', 'fonts/red-hat-text-latin-ext.woff2',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png', 'icons/apple-touch-icon.png'];
