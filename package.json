@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "description": "Reasoning gym: aptitude, problem solving and pattern recognition practice for web and Android.",
+  "license": "MIT",
   "scripts": {
     "serve": "python3 -m http.server 8080 --directory web",
     "sync": "cap sync android",

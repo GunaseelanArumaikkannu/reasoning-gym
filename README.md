@@ -94,3 +94,7 @@ npm run icons
 ## Fonts
 
 Red Hat Display and Red Hat Text are bundled in `web/fonts` under the SIL Open Font License (`web/fonts/OFL.txt`), so the app looks right offline.
+
+## License
+
+MIT, see [LICENSE](LICENSE). The bundled fonts keep their own SIL Open Font License.
